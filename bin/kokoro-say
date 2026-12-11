@@ -1,0 +1,47 @@
+#!/usr/bin/env bash
+# kokoro-say — speak text into a WAV file with Kokoro TTS, fully offline.
+#
+#   kokoro-say "Hello there" hello.wav
+#   kokoro-say -v am_michael -s 1.1 "Faster, deeper" out.wav
+#   kokoro-say --voices            # list the voice names
+#
+# Voices start with a language and gender: af_/am_ American English female/male,
+# bf_/bm_ British English. Posts that use this voice should carry each
+# platform's AI-generated or synthetic-media label.
+
+set -euo pipefail
+home="${KOKORO_HOME:-$HOME/.local/share/kokoro-tts}"
+py="$home/venv/bin/python"
+[ -x "$py" ] || { echo "kokoro-say: no venv at $home/venv; run scripts/20-apps.sh" >&2; exit 1; }
+
+voice=af_heart speed=1.0 lang=en-us list=0
+while [ $# -gt 0 ]; do
+  case "$1" in
+    -v|--voice) voice="$2"; shift 2 ;;
+    -s|--speed) speed="$2"; shift 2 ;;
+    -l|--lang)  lang="$2"; shift 2 ;;
+    --voices)   list=1; shift ;;
+    -h|--help)  sed -n '2,11p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    *) break ;;
+  esac
+done
+if [ "$list" = 0 ] && [ $# -ne 2 ]; then
+  echo "usage: kokoro-say [-v voice] [-s speed] [-l lang] \"text\" out.wav   (kokoro-say --help)" >&2
+  exit 2
+fi
+
+exec "$py" -I - "$home/models" "$list" "$voice" "$speed" "$lang" "$@" <<'PY'
+import sys
+import soundfile as sf
+from kokoro_onnx import Kokoro
+
+models, list_only, voice, speed, lang = sys.argv[1:6]
+k = Kokoro(f"{models}/kokoro-v1.0.onnx", f"{models}/voices-v1.0.bin")
+if list_only == "1":
+    print("\n".join(sorted(k.get_voices())))
+    sys.exit(0)
+text, out = sys.argv[6:8]
+samples, rate = k.create(text, voice=voice, speed=float(speed), lang=lang)
+sf.write(out, samples, rate)
+print(f"wrote {out} ({len(samples) / rate:.1f} s, voice {voice})")
+PY
