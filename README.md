@@ -8,12 +8,17 @@ on [`main`](../../tree/main).
 
 ## Quick start
 
-Download the branch (or `git clone -b windows <repo url>`), open PowerShell in
-its folder and run:
+1. Download the ZIP:
+   https://github.com/jaredhoward-dev/fedora-creator-setup/archive/refs/heads/windows.zip
+2. Right-click it, choose **Extract All**, and open the extracted
+   `fedora-creator-setup-windows` folder.
+3. Click the address bar of that folder, type `powershell`, press Enter, and run:
 
 ```
 powershell -ExecutionPolicy Bypass -File .\setup.ps1
 ```
+
+With git instead: `git clone -b windows https://github.com/jaredhoward-dev/fedora-creator-setup.git`.
 
 Some installers ask for administrator approval (a Windows prompt); say yes.
 The first run downloads a few GB and takes 15 to 30 minutes. When it ends,
