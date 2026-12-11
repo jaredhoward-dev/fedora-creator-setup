@@ -1,0 +1,19 @@
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: bash -n
+        run: for f in setup.sh lib/common.sh scripts/*.sh bin/*; do bash -n "$f"; done
+      - name: shellcheck
+        run: shellcheck -x -S warning setup.sh lib/common.sh scripts/*.sh bin/*
