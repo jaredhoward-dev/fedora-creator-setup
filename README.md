@@ -7,6 +7,9 @@ so re-running is safe.
 
 Tested target: Fedora Workstation 43 and 44 (GNOME). Other distros are refused.
 
+**On Windows?** Use the [`windows` branch](../../tree/windows): the same
+tools through winget and one PowerShell script.
+
 ## Quick start
 
 ```
