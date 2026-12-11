@@ -1,61 +1,57 @@
-# fedora-creator-setup
+# fedora-creator-setup: Windows
 
-Scripts that set up a Fedora workstation for content creation: recording,
-video and photo editing, audio, 3D, captions and an offline AI voice. Run them
-on a fresh install or an existing one. Every step checks what's already there,
-so re-running is safe.
-
-Tested target: Fedora Workstation 43 and 44 (GNOME). Other distros are refused.
+This is the **`windows` branch**: the same creator toolkit as `main`, for
+Windows 10 and 11. One PowerShell script installs the apps through winget and
+sets up offline captions (whisper.cpp) and an offline AI voice (Kokoro). Every
+step checks what's already there, so re-running is safe. The Fedora version is
+on [`main`](../../tree/main).
 
 ## Quick start
 
+Download the branch (or `git clone -b windows <repo url>`), open PowerShell in
+its folder and run:
+
 ```
-git clone https://github.com/jaredhoward-dev/fedora-creator-setup.git
-cd fedora-creator-setup
-./setup.sh
+powershell -ExecutionPolicy Bypass -File .\setup.ps1
 ```
 
-It asks for your sudo password once. The whole run takes 20 to 40 minutes,
-mostly downloads and the whisper.cpp build. At the end it lists anything left
-to do by hand (for example, rebooting after an NVIDIA driver install).
+Some installers ask for administrator approval (a Windows prompt); say yes.
+The first run downloads a few GB and takes 15 to 30 minutes. When it ends,
+open a **new** terminal so the new commands are on your PATH.
+
+It needs `winget`, which Windows 10 and 11 include as "App Installer". If
+`winget` isn't found, install App Installer from the Microsoft Store.
 
 ## What you get
 
-**Step 10: system base** (`scripts/10-base.sh`)
-
-| What | Why |
+| Tool | Use it for |
 |---|---|
-| RPM Fusion repos | Codecs and drivers Fedora can't ship |
-| Full `ffmpeg` | Fedora's `ffmpeg-free` can't encode H.264/HEVC/AAC, which most platforms want |
-| NVIDIA driver + CUDA (NVIDIA GPUs only) | GPU rendering in Blender, hardware encoding in OBS |
-| AMD freeworld VA-API (AMD GPUs only) | Hardware H.264/HEVC decode, so camera footage doesn't play black |
-| Intel Arc power fix (Arc laptops only) | Lets the discrete GPU sleep when idle |
-| Build tools | Needed for the whisper.cpp build |
-| Removes `ibus-typing-booster` | It swallows the first Tab press after a pause |
+| OBS Studio | Screen and camera recording, streaming |
+| Kdenlive | Video editing |
+| GIMP | Photo editing |
+| Audacity | Audio editing, voiceover cleanup |
+| Blender | 3D, motion graphics, video editing |
+| Inkscape | Vector graphics, thumbnails, logos |
+| ImageMagick | Batch resize, convert, crop (`magick`) |
+| FFmpeg | Convert and cut video from the command line |
+| ExifTool | Strip location and camera data before posting |
+| SoX, Tesseract OCR | Audio from the command line, text from images |
+| whisper.cpp | Offline speech-to-text: captions and transcripts |
+| Kokoro TTS + `kokoro-say` | Offline text-to-speech voiceovers |
 
-**Step 20: creator apps** (`scripts/20-apps.sh`)
+The apps come from winget, so they update with `winget upgrade --all`.
+whisper.cpp, its model and Kokoro go in `%LOCALAPPDATA%\creator-setup` and are
+checked against pinned SHA-256 hashes. On a PC with an NVIDIA GPU, whisper.cpp
+uses the CUDA build (about 700 MB); otherwise the CPU build.
 
-| Tool | Use it for | Installed as |
-|---|---|---|
-| OBS Studio | Screen and camera recording, streaming | Flatpak |
-| Kdenlive | Video editing | Flatpak |
-| GIMP | Photo editing | Flatpak |
-| Audacity | Audio editing, voiceover cleanup | Flatpak |
-| Blender | 3D, motion graphics, video editing | Official tarball in `/opt/blender` (keeps GPU rendering) |
-| Inkscape | Vector graphics, thumbnails, logos | dnf |
-| ImageMagick 7 | Batch resize, convert, crop (`magick`) | dnf |
-| exiftool | Strip location and camera data before posting | dnf |
-| SoX, FontForge, AVIF tools, Tesseract, digiKam, beets | Audio CLI, fonts, web images, OCR, photo and music libraries | dnf |
-| whisper.cpp | Offline speech-to-text: captions and transcripts | Built from source in `/opt/whisper.cpp` |
-| Kokoro TTS + `kokoro-say` | Offline text-to-speech voiceovers | Python venv in `~/.local/share/kokoro-tts` |
-
-Skip parts of step 20 by setting a variable:
+Options:
 
 ```
-SKIP_WHISPER=1 SKIP_KOKORO=1 ./setup.sh --only 20
+.\setup.ps1 -Skip Whisper,Kokoro          # apps only
+.\setup.ps1 -Skip Apps                    # just captions and voice
+.\setup.ps1 -AppIds OBSProject.OBSStudio  # just one app from the list
+.\setup.ps1 -WhisperBuild cpu             # CPU build even with NVIDIA
 ```
-
-The flags are `SKIP_FLATPAKS`, `SKIP_BLENDER`, `SKIP_WHISPER` and `SKIP_KOKORO`.
 
 ## Using the command-line tools
 
@@ -63,12 +59,10 @@ The flags are `SKIP_FLATPAKS`, `SKIP_BLENDER`, `SKIP_WHISPER` and `SKIP_KOKORO`.
 
 ```
 ffmpeg -i video.mp4 -ar 16000 -ac 1 audio.wav
-whisper-cli -m ~/.local/share/whisper.cpp/models/ggml-large-v3-turbo-q5_0.bin -f audio.wav -osrt
+whisper-cli -m "$env:LOCALAPPDATA\creator-setup\whisper\models\ggml-large-v3-turbo-q5_0.bin" -f audio.wav -osrt
 ```
 
 That writes `audio.wav.srt`, which Kdenlive, YouTube and most platforms import.
-On a laptop with two GPUs, the first device may be the slow integrated one: the
-run's log lists each device, and `-dev 1` picks the second.
 
 **A voiceover from text:**
 
@@ -89,21 +83,16 @@ exiftool -all= -overwrite_original photo.jpg
 
 ## Updating
 
-- dnf and Flatpak apps update with the rest of the system (`sudo dnf upgrade`,
-  `flatpak update`, or GNOME Software).
-- Blender, whisper.cpp and Kokoro are pinned. To upgrade one, change its
-  `*_VERSION` line in `scripts/20-apps.sh` (or set the variable) and re-run
-  `./setup.sh --only 20`. The new version installs beside the old one, and
-  `/opt/<tool>/current` moves to it.
+- Apps: `winget upgrade --all`.
+- whisper.cpp and Kokoro are pinned at the top of `setup.ps1`. To upgrade, change
+  the pin and its SHA-256, then re-run `setup.ps1`.
 
 ## Layout
 
 ```
-setup.sh              runs the steps, prints what's left by hand
-scripts/10-base.sh    system base
-scripts/20-apps.sh    creator apps and tools
-lib/common.sh         shared helpers (idempotent installs, /opt layout)
-bin/kokoro-say        text-to-speech command
+setup.ps1            installs everything; safe to re-run
+bin/kokoro-say.cmd   the kokoro-say command
+bin/kokoro_say.py    what it runs, inside the Kokoro venv
 ```
 
 ## License
