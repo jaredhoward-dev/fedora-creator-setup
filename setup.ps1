@@ -96,7 +96,7 @@ function Get-Download([string] $Url, [string] $Dest, [string] $Sha256) {
   Move-Item $part $Dest -Force
 }
 
-# Invoke-Quiet { native command } — run it with stderr dropped. Windows
+# Invoke-Quiet { native command }: run it with stderr dropped. Windows
 # PowerShell 5.1 turns redirected native stderr into a terminating error when
 # $ErrorActionPreference is Stop, so drop the preference for the call.
 # $LASTEXITCODE is still set afterwards.
